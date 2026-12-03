@@ -1,0 +1,89 @@
+name: cityparcel
+x-api-env: &api-env
+  DATABASE_URL: postgresql://parcel_api:${APP_DB_PASSWORD:-parcel-local-api}@primary/cityparcel
+  APP_SECRET_FILE: /var/lib/parcel/key
+x-api: &api
+  image: cityparcel-api:local
+  pull_policy: never
+  restart: unless-stopped
+  volumes: [keys:/var/lib/parcel:ro]
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+  healthcheck:
+    test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+    interval: 3s
+    timeout: 5s
+    retries: 20
+
+services:
+  primary:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cityparcel
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-parcel-local-db}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-parcel-local-api}
+      REPL_PASSWORD: ${REPL_PASSWORD:-parcel-local-repl}
+      PGOPTIONS: "-c synchronous_commit=local"
+    command: ["postgres","-c","wal_level=replica","-c","wal_keep_size=128MB","-c","synchronous_standby_names=FIRST 1 (parcel_standby)"]
+    volumes: [pgmain:/var/lib/postgresql/data, ./infra/init-primary.sh:/docker-entrypoint-initdb.d/01-primary.sh:ro]
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","postgres","-d","cityparcel"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  standby:
+    image: postgres:16-alpine
+    user: postgres
+    environment:
+      PGDATA: /var/lib/postgresql/data/standby
+      PGPASSWORD: ${REPL_PASSWORD:-parcel-local-repl}
+    entrypoint: ["sh","/standby.sh"]
+    volumes: [pgstandby:/var/lib/postgresql/data, ./infra/standby.sh:/standby.sh:ro]
+    depends_on:
+      primary: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL","psql -U postgres -d cityparcel -Atc 'select pg_is_in_recovery()' | grep -qx t"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  migrate:
+    build: {context: ., target: runtime}
+    pull_policy: build
+    image: cityparcel-api:local
+    command: ["python","-m","infra.bootstrap"]
+    environment:
+      <<: *api-env
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-parcel-local-db}@primary/cityparcel
+      DEMO_DATA: ${DEMO_DATA:-1}
+    volumes: [keys:/var/lib/parcel]
+    depends_on:
+      standby: {condition: service_healthy}
+  api1:
+    <<: *api
+    environment: {<<: *api-env, INSTANCE: api1}
+  api2:
+    <<: *api
+    environment: {<<: *api-env, INSTANCE: api2}
+  gateway:
+    image: nginx:stable-alpine
+    ports: ["127.0.0.1:${CITYPARCEL_PORT:-18087}:8080"]
+    volumes: [./infra/nginx.conf:/etc/nginx/nginx.conf:ro]
+    depends_on:
+      api1: {condition: service_healthy}
+      api2: {condition: service_healthy}
+  tests:
+    profiles: [test]
+    build: {context: ., target: tests}
+    environment:
+      <<: *api-env
+      COVERAGE_FILE: /tmp/.coverage
+      MIGRATION_DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-parcel-local-db}@primary/cityparcel
+    volumes: [keys:/var/lib/parcel:ro]
+    depends_on:
+      gateway: {condition: service_started}
+
+volumes:
+  pgmain:
+  pgstandby:
+  keys:
+
