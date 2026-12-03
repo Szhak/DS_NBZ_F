@@ -27,7 +27,7 @@ def queue(
 
 
 def transition(order_id, user, key, target):
-    with connect() as db:
+    with connect(write=True) as db:
 
         def change():
             row = db.execute(

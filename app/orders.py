@@ -30,7 +30,7 @@ def visible(db, order_id, user):
 
 @router.post("", response_model=Delivery, status_code=201)
 def create(body: OrderInput, key: Key, user=Depends(role("sender"))):
-    with connect() as db:
+    with connect(write=True) as db:
 
         def insert():
             row = db.execute(

@@ -1,11 +1,13 @@
 import hashlib
 import hmac
 import json
-from app.security import secret
+from typing import Annotated
 
 from fastapi import Header, HTTPException
+from fastapi.encoders import jsonable_encoder
 from psycopg.types.json import Jsonb
-from typing import Annotated
+
+from app.security import secret
 
 Key = Annotated[
     str,
@@ -35,8 +37,14 @@ def once(db, scope, operation, key, payload, perform):
         ).fetchone()
         if not hmac.compare_digest(saved["request_hash"], digest):
             raise HTTPException(409, "Key already used with a different request")
+        # A previous attempt may have committed locally after losing its
+        # replication wait. Emit WAL before returning that stored response.
+        db.execute(
+            "UPDATE idempotency_keys SET result=result "
+            "WHERE scope=%s AND operation=%s AND key=%s",
+            args,
+        )
         return saved["result"]
-    from fastapi.encoders import jsonable_encoder
 
     result = jsonable_encoder(perform())
     db.execute(

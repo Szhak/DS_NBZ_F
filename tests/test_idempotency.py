@@ -23,7 +23,7 @@ def test_concurrent_replay_writes_once_and_rejects_a_changed_payload():
         return {'id': str(uuid4())}
 
     def execute(value):
-        with connect() as db:
+        with connect(write=True) as db:
             return once(db, 'test', 'concurrent-replay', key, {'value': value}, perform)
 
     def attempt():

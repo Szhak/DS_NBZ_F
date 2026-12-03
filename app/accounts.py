@@ -13,7 +13,7 @@ def create_account(body, key, role_name, scope):
     email = str(body.email).lower()
     payload = body.model_dump()
     payload.update(email=email, password=body.password.get_secret_value())
-    with connect() as db:
+    with connect(write=True) as db:
 
         def insert():
             row = db.execute(
