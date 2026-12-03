@@ -61,3 +61,25 @@ def orders(
             "LIMIT %s OFFSET %s",
             (user["id"], status, status, limit, offset),
         ).fetchall()
+
+
+@router.get("/{order_id}", response_model=Detail)
+def detail(order_id: UUID, user=Depends(current)):
+    with connect() as db:
+        row = visible(db, order_id, user)
+        addresses = db.execute(
+            "SELECT kind,address FROM delivery_addresses WHERE delivery_id=%s",
+            (order_id,),
+        ).fetchall()
+        return {**row, **{a["kind"]: a["address"] for a in addresses}}
+
+
+@router.get("/{order_id}/history", response_model=list[Event])
+def history(order_id: UUID, user=Depends(current)):
+    with connect() as db:
+        visible(db, order_id, user)
+        return db.execute(
+            "SELECT id,actor_id,status,occurred_at FROM delivery_events "
+            "WHERE delivery_id=%s ORDER BY id",
+            (order_id,),
+        ).fetchall()

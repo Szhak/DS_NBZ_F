@@ -4,7 +4,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app import accounts, orders
+from app import accounts, orders, dispatch
 from app.db import connect
 
 api = FastAPI(
@@ -16,6 +16,7 @@ api = FastAPI(
 )
 api.include_router(accounts.router)
 api.include_router(orders.router)
+api.include_router(dispatch.router)
 
 
 @api.exception_handler(psycopg.OperationalError)
