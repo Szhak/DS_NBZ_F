@@ -17,6 +17,22 @@ jobs:
           docker compose build tests
           docker compose run --no-deps --rm tests | tee artifacts/tests.txt
         shell: bash
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - name: Install browser test dependencies
+        working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+        shell: bash
+      - name: Test the browser delivery workflow
+        run: |
+          node --check frontend/app.js
+          npm --prefix tests/browser test | tee artifacts/browser.txt
+        shell: bash
       - name: Verify node recovery
         if: ${{ hashFiles('scripts/resilience.py') != '' }}
         run: python3 scripts/resilience.py | tee artifacts/recovery.txt
