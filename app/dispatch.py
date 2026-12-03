@@ -12,6 +12,20 @@ from app.orders import add_event
 router = APIRouter(tags=["Dispatch"])
 
 
+@router.get("/courier/queue", response_model=list[Delivery])
+def queue(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    courier=Depends(role("courier")),
+):
+    with connect() as db:
+        return db.execute(
+            "SELECT * FROM deliveries WHERE status='CREATED' "
+            "ORDER BY created_at,id LIMIT %s OFFSET %s",
+            (limit, offset),
+        ).fetchall()
+
+
 def transition(order_id, user, key, target):
     with connect() as db:
 
@@ -46,3 +60,8 @@ def transition(order_id, user, key, target):
 @router.post("/deliveries/{order_id}/cancel", response_model=Delivery)
 def cancel(order_id: UUID, key: Key, user=Depends(role("sender"))):
     return transition(order_id, user, key, Status.CANCELLED)
+
+
+@router.post("/deliveries/{order_id}/claim", response_model=Delivery)
+def claim(order_id: UUID, key: Key, user=Depends(role("courier"))):
+    return transition(order_id, user, key, Status.ASSIGNED)
