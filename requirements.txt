@@ -1,0 +1,8 @@
+fastapi>=0.119,<1
+uvicorn>=0.35,<1
+psycopg[binary]>=3.2.9,<4
+alembic>=1.16,<2
+SQLAlchemy>=2.0.40,<3
+PyJWT>=2.10,<3
+email-validator>=2.2,<3
+
