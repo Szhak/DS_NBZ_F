@@ -4,7 +4,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-
+from app import accounts
 from app.db import connect
 
 api = FastAPI(
@@ -14,7 +14,7 @@ api = FastAPI(
     "Supply a distinct Idempotency-Key for each business write. "
     "Repeat the same key and payload after a timeout.",
 )
-
+api.include_router(accounts.router)
 
 
 @api.exception_handler(psycopg.OperationalError)
