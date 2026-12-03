@@ -8,13 +8,14 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="topbar">
     <div class="brand">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6.5v11L12 22l9-4.5v-11L12 2Zm0 2.2 6.6 3.3L12 10.8 5.4 7.5 12 4.2ZM5 9.1l6 3v7.6l-6-3V9.1Zm8 10.6v-7.6l6-3v7.6l-6 3Z"/></svg>
       <span>CityParcel</span>
     </div>
     <div class="health" id="health" title="Live status of the API, checked through the Nginx gateway">
-      <span class="dot"></span><span id="health-text">Checking server…</span>
+      <span class="dot" aria-hidden="true"></span><span id="health-text">Checking server…</span>
     </div>
     <div class="user" id="user-box" hidden>
       <span class="role" id="user-role"></span>
@@ -23,7 +24,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <!-- ============ SIGN IN / REGISTER ============ -->
     <section id="login-view" class="auth" hidden>
       <div class="card auth-card">
@@ -31,16 +32,16 @@
         <p class="muted" id="auth-subtitle">Use your CityParcel account.</p>
         <form id="auth-form" autocomplete="on">
           <label>Email
-            <input type="email" id="auth-email" required maxlength="254" placeholder="you@example.com">
+            <input type="email" id="auth-email" required maxlength="254" autocomplete="username" placeholder="you@example.com">
           </label>
           <label>Password
-            <input type="password" id="auth-password" required minlength="10" maxlength="128" placeholder="At least 10 characters">
+            <input type="password" id="auth-password" required minlength="10" maxlength="128" autocomplete="current-password" placeholder="At least 10 characters">
           </label>
           <button class="btn primary full" type="submit" id="auth-submit">Sign in</button>
         </form>
         <p class="switch">
           <span id="auth-switch-text">New sender?</span>
-          <a href="#" id="auth-switch">Create an account</a>
+          <button class="text-button" type="button" id="auth-switch">Create an account</button>
         </p>
       </div>
 
@@ -70,7 +71,8 @@
 
     <!-- ============ MAIN APP ============ -->
     <section id="app-view" hidden>
-      <nav class="tabs" id="tabs"></nav>
+      <nav class="tabs" id="tabs" aria-label="Workspace"></nav>
+      <div id="pending-transitions" class="list pending-transitions" aria-label="Pending delivery actions" hidden></div>
 
       <!-- Sender -->
       <div class="panel" data-panel="sender" hidden>
@@ -85,6 +87,7 @@
               <label>Drop-off address
                 <input id="dropoff" required minlength="3" maxlength="240" placeholder="e.g. Main Avenue 3">
               </label>
+              <div id="create-feedback" class="inline-feedback" aria-live="polite" hidden></div>
               <button class="btn primary full" type="submit">Create delivery</button>
             </form>
           </div>
@@ -125,7 +128,7 @@
               <h2>My jobs</h2>
               <button class="btn ghost small" type="button" id="clear-done">Clear finished</button>
             </div>
-            <p class="muted">Orders you claimed. Pick them up, then mark them delivered.</p>
+            <p class="muted">Orders claimed in this browser. Pick them up, then mark them delivered.</p>
             <div id="jobs-list" class="list"></div>
           </div>
         </div>
@@ -145,7 +148,7 @@
                 <input id="c-email" type="email" required maxlength="254" placeholder="courier@example.com">
               </label>
               <label>Password
-                <input id="c-password" type="password" required minlength="10" maxlength="128" placeholder="At least 10 characters">
+                <input id="c-password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters">
               </label>
               <button class="btn primary full" type="submit">Create courier</button>
             </form>
@@ -154,9 +157,12 @@
           <div class="card">
             <h2>Find a delivery</h2>
             <p class="muted">Administrators can open any delivery by its ID.</p>
-            <form id="find-form" class="inline">
-              <input id="find-id" required placeholder="Delivery ID (UUID)">
-              <button class="btn primary" type="submit">Open</button>
+            <form id="find-form">
+              <label for="find-id">Delivery ID</label>
+              <div class="inline">
+                <input id="find-id" required placeholder="Delivery ID (UUID)">
+                <button class="btn primary" type="submit">Open</button>
+              </div>
             </form>
           </div>
         </div>
@@ -190,12 +196,13 @@
   </main>
 
   <!-- Delivery details dialog -->
-  <div class="modal" id="modal" hidden>
-    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <button class="close" type="button" id="modal-close" aria-label="Close">&times;</button>
+  <dialog class="modal" id="modal" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <button class="close" type="button" id="modal-close" aria-label="Close" autofocus>&times;</button>
       <div id="modal-body"></div>
+      <div id="modal-toasts" class="modal-toasts" aria-live="polite"></div>
     </div>
-  </div>
+  </dialog>
 
   <div id="toasts" aria-live="polite"></div>
   <script src="app.js"></script>
