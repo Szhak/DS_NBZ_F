@@ -1,0 +1,7 @@
+Git commit: a2d6e5eb2285f0bae298a707ab3bc87548cab772
+Python 3.12.16
+Docker Compose version v5.6.1
+Docker Engine 29.9.2
+Python 3.12.16
+postgres (PostgreSQL) 16.16
+nginx version: nginx/1.30.8

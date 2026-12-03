@@ -1,0 +1,8 @@
+{
+  "startup_seconds": 13.652,
+  "api_survivor_s_after_stop": 0.008,
+  "api_replicas_after_restart": [
+    "api1",
+    "api2"
+  ]
+}
