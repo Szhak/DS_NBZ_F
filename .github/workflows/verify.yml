@@ -1,0 +1,42 @@
+name: CityParcel checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: cityparcel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cityparcel"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci-password@localhost:5432/cityparcel
+      APP_SECRET_FILE: /tmp/cityparcel-ci-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.lock
+      - name: Initialize the database when migrations are available
+        shell: bash
+        run: |
+          printf '%s' 'ci-only-cityparcel-signing-key-at-least-32-bytes' > "$APP_SECRET_FILE"
+          if [ -f alembic.ini ]; then
+            alembic upgrade head
+            python -m app.seed
+          fi
+      - name: Run tests and collect coverage
+        run: python -m pytest -q --cov=app --cov-report=term-missing --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
