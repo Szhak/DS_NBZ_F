@@ -1,0 +1,12 @@
+{
+  "operation": "claim",
+  "samples": 120,
+  "target_rps": 20,
+  "workers": 8,
+  "errors": 0,
+  "elapsed_s": 5.974,
+  "throughput_rps": 20.09,
+  "p50_ms": 37.7,
+  "p95_ms": 47.81410000578035,
+  "p99_ms": 54.68
+}

@@ -1,0 +1,8 @@
+{
+  "api_survivor_s_after_stop": 1.032,
+  "write_via_survivor": "CREATED",
+  "sync_rep_observed": true,
+  "write_http_status_without_standby": 503,
+  "replay_http_status_without_standby": 503,
+  "events_after_replay": 1
+}
