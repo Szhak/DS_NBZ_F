@@ -53,3 +53,8 @@ def login(body: Login):
 @router.get("/accounts/me", response_model=Account)
 def profile(user=Depends(current)):
     return user
+
+
+@router.post("/admin/couriers", response_model=Account, status_code=201)
+def create_courier(body: CourierInput, key: Key, admin=Depends(role("admin"))):
+    return create_account(body, key, "courier", admin["id"])
