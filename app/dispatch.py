@@ -6,7 +6,7 @@ from app.auth import role
 from app.db import connect
 from app.idempotency import Key, once
 from app.lifecycle import Status, can_transition
-from app.models import Delivery
+from app.models import Delivery, TransitionInput
 from app.orders import add_event
 
 router = APIRouter(tags=["Dispatch"])
@@ -58,10 +58,40 @@ def transition(order_id, user, key, target):
 
 
 @router.post("/deliveries/{order_id}/cancel", response_model=Delivery)
-def cancel(order_id: UUID, key: Key, user=Depends(role("sender"))):
+def cancel(
+    order_id: UUID,
+    key: Key,
+    body: TransitionInput | None = None,
+    user=Depends(role("sender")),
+):
     return transition(order_id, user, key, Status.CANCELLED)
 
 
 @router.post("/deliveries/{order_id}/claim", response_model=Delivery)
-def claim(order_id: UUID, key: Key, user=Depends(role("courier"))):
+def claim(
+    order_id: UUID,
+    key: Key,
+    body: TransitionInput | None = None,
+    user=Depends(role("courier")),
+):
     return transition(order_id, user, key, Status.ASSIGNED)
+
+
+@router.post("/deliveries/{order_id}/pickup", response_model=Delivery)
+def pickup(
+    order_id: UUID,
+    key: Key,
+    body: TransitionInput | None = None,
+    user=Depends(role("courier")),
+):
+    return transition(order_id, user, key, Status.PICKED_UP)
+
+
+@router.post("/deliveries/{order_id}/complete", response_model=Delivery)
+def complete(
+    order_id: UUID,
+    key: Key,
+    body: TransitionInput | None = None,
+    user=Depends(role("courier")),
+):
+    return transition(order_id, user, key, Status.DELIVERED)

@@ -45,6 +45,10 @@ class OrderInput(Input):
     dropoff: Address
 
 
+class TransitionInput(Input):
+    pass
+
+
 class Account(BaseModel):
     id: UUID
     email: str
