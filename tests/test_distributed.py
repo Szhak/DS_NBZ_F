@@ -21,7 +21,7 @@ def race(path_headers, payload=None):
         return list(executor.map(send, range(2)))
 
 
-@pytest.mark.parametrize("other_action", ["claim"])
+@pytest.mark.parametrize("other_action", ["claim", "cancel"])
 def test_exclusive_changes(client, sender, couriers, other_action):
     path = create(client, sender)
     other = couriers[1] if other_action == "claim" else sender
