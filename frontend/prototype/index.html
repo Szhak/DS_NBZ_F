@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CityParcel | Courier prototype</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <a class="skip-link" href="#workspace">Skip to content</a>
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-emblem" aria-hidden="true">CP</span>CityParcel</div>
+        <nav class="sidebar-nav" aria-label="Prototype views">
+          <button class="nav-item" type="button" aria-current="page" data-view="queue">Courier queue</button>
+          <button class="nav-item" type="button" data-view="active">Active delivery</button>
+        </nav>
+        <div class="sidebar-account">
+          <div class="account-card">
+            <span class="account-avatar" aria-hidden="true">C</span>
+            <div class="account-labels"><strong>Courier</strong><span>courier1@cityparcel.example</span></div>
+          </div>
+        </div>
+      </aside>
+      <main id="workspace" class="workspace" tabindex="-1">
+        <div class="workspace-inner">
+          <header class="page-header">
+            <div>
+              <p class="eyebrow">Interactive prototype</p>
+              <h1 id="page-title">Courier queue</h1>
+              <p class="page-description" id="page-description">Claim a sample delivery to see its route and tracking history.</p>
+            </div>
+          </header>
+          <div class="content-grid">
+            <section class="panel" id="queue-panel" aria-labelledby="queue-title">
+              <div class="panel-heading"><h2 id="queue-title">Available deliveries</h2></div>
+              <div class="panel-body">
+                <ul class="record-list" id="order-list">
+                  <li class="record-row">
+                    <div class="record-summary"><strong>6b3d20c4</strong><p>Requested at 10:06</p></div>
+                    <div class="record-actions"><span class="status-badge status--created">Created</span><button type="button" class="button button--primary" id="claim">Claim delivery</button></div>
+                  </li>
+                </ul>
+                <div class="empty-state" id="queue-empty" hidden><p class="empty-title">No deliveries available</p></div>
+              </div>
+            </section>
+            <section class="panel" id="detail-panel" aria-labelledby="detail-title" hidden>
+              <div class="panel-heading">
+                <div><h2 id="detail-title">Tracking history</h2><p>Delivery 6b3d20c4</p></div>
+                <span class="status-badge status--created" id="delivery-status">Created</span>
+              </div>
+              <div class="panel-body">
+                <div class="route-addresses" id="route" hidden>
+                  <div class="route-address"><div><span>Pickup</span><strong>Abay Avenue 150, Almaty</strong></div></div>
+                  <div class="route-address"><div><span>Drop-off</span><strong>Dostyk Avenue 85, Almaty</strong></div></div>
+                </div>
+                <ol class="timeline" id="history" aria-label="Tracking history">
+                  <li class="timeline-current"><span class="timeline-marker" aria-hidden="true">1</span><div class="timeline-entry"><div class="timeline-title"><strong>Created</strong><time datetime="10:06">10:06</time></div></div></li>
+                </ol>
+                <button type="button" class="button button--primary" id="advance" hidden>Confirm pickup</button>
+                <p class="notice notice--success" id="completed" role="status" hidden>Delivery completed.</p>
+              </div>
+            </section>
+            <section class="panel" id="active-empty" hidden>
+              <div class="panel-body"><div class="empty-state"><p class="empty-title">No active delivery</p><p>Claim a delivery from the courier queue.</p></div></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script>
+      const queuePanel = document.querySelector("#queue-panel");
+      const orderList = document.querySelector("#order-list");
+      const queueEmpty = document.querySelector("#queue-empty");
+      const activeEmpty = document.querySelector("#active-empty");
+      const detailPanel = document.querySelector("#detail-panel");
+      const historyList = document.querySelector("#history");
+      const deliveryStatus = document.querySelector("#delivery-status");
+      const route = document.querySelector("#route");
+      const advance = document.querySelector("#advance");
+      const nav = document.querySelectorAll("[data-view]");
+      let status = "Created";
+
+      function switchView(view) {
+        const showQueue = view === "queue";
+        queuePanel.hidden = !showQueue;
+        activeEmpty.hidden = showQueue || status !== "Created";
+        detailPanel.hidden = showQueue || status === "Created";
+        document.querySelector("#page-title").textContent = showQueue ? "Courier queue" : "Active delivery";
+        document.querySelector("#page-description").textContent = showQueue
+          ? "Claim a sample delivery to see its route and tracking history."
+          : "Record pickup and completion for the sample delivery.";
+        for (const item of nav) {
+          if (item.dataset.view === view) item.setAttribute("aria-current", "page");
+          else item.removeAttribute("aria-current");
+        }
+      }
+
+      function addEvent(label, style, time) {
+        status = label;
+        deliveryStatus.textContent = label;
+        deliveryStatus.className = "status-badge status--" + style;
+        historyList.lastElementChild.classList.remove("timeline-current");
+        const event = historyList.lastElementChild.cloneNode(true);
+        event.classList.add("timeline-current");
+        event.querySelector("strong").textContent = label;
+        event.querySelector("time").textContent = time;
+        event.querySelector("time").dateTime = time;
+        event.querySelector(".timeline-marker").textContent = historyList.children.length + 1;
+        historyList.append(event);
+      }
+
+      for (const item of nav) {
+        item.addEventListener("click", () => switchView(item.dataset.view));
+      }
+      document.querySelector("#claim").addEventListener("click", () => {
+        addEvent("Assigned", "assigned", "10:08");
+        route.hidden = false;
+        advance.hidden = false;
+        orderList.hidden = true;
+        queueEmpty.hidden = false;
+        switchView("active");
+        advance.focus();
+      });
+      advance.addEventListener("click", () => {
+        if (status === "Assigned") {
+          addEvent("Picked up", "picked_up", "10:24");
+          advance.textContent = "Confirm delivery";
+        } else {
+          addEvent("Delivered", "delivered", "10:42");
+          advance.hidden = true;
+          document.querySelector("#completed").hidden = false;
+          document.querySelector("#workspace").focus();
+        }
+      });
+    </script>
+  </body>
+</html>
