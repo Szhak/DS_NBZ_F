@@ -30,7 +30,13 @@ class CourierInput(Login):
 
 
 Address = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=240)
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=3,
+        max_length=240,
+        pattern=r"^[^\x00-\x1f\x7f]+$",
+    ),
 ]
 
 

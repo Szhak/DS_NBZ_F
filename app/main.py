@@ -4,7 +4,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app import accounts
+from app import accounts, orders
 from app.db import connect
 
 api = FastAPI(
@@ -15,6 +15,7 @@ api = FastAPI(
     "Repeat the same key and payload after a timeout.",
 )
 api.include_router(accounts.router)
+api.include_router(orders.router)
 
 
 @api.exception_handler(psycopg.OperationalError)
