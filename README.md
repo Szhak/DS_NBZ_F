@@ -12,6 +12,15 @@ CityParcel assigns implementation and review to three GitHub accounts. The table
 | [baknassip2](https://github.com/baknassip2) | PostgreSQL schema, migrations and seed data, idempotency, sender orders, and storage resilience | `Szhak` |
 | [nazikeimurat-hash](https://github.com/nazikeimurat-hash) | Delivery lifecycle, courier dispatch and tracking, concurrency tests, performance benchmark, and defense materials | `baknassip2` |
 
+### Web interface contributors
+
+| GitHub account | Contributions |
+| --- | --- |
+| [baha2365](https://github.com/baha2365) | Initial static web interface and live distributed-system demos |
+| [baknassip2](https://github.com/baknassip2) | Browser request retries and session handling |
+| [nazikeimurat-hash](https://github.com/nazikeimurat-hash) | Workspace prototype, recovery controls, and HTML/CSS accessibility |
+| [Szhak](https://github.com/Szhak) | Nginx and Compose integration, browser checks, CI, and release instructions |
+
 ## Run from a clean clone
 
 Install Docker with Compose v2 or later and start the Docker engine. Clone the repository and start the stack.
@@ -22,11 +31,11 @@ cd DS_NBZ_F
 docker compose up
 ```
 
-Open [Swagger UI](http://127.0.0.1:18087/docs) or [health](http://127.0.0.1:18087/health). Compose initializes PostgreSQL and its synchronous standby, then runs migrations and seeds the demo accounts before starting the two API instances. Nginx serves the API on loopback. Named volumes persist the databases and signing key across restarts. Use `docker compose down` to stop the stack and keep its volumes.
+Open the [web app](http://127.0.0.1:18087/ui/), [Swagger UI](http://127.0.0.1:18087/docs), or [health endpoint](http://127.0.0.1:18087/health). Compose initializes PostgreSQL and its synchronous standby, then runs migrations and seeds the demo accounts before starting the two API instances. Nginx serves the static web app and forwards API requests to both replicas. Named volumes persist the databases and signing key across restarts. Use `docker compose down` to stop the stack and keep its volumes.
 
 ## Use the web interface
 
-Open [http://127.0.0.1:18087/](http://127.0.0.1:18087/) after `docker compose up`. The Nginx gateway serves the interface from `frontend/` on the same origin as the API, so every click goes through the load balancer to `api1` or `api2`. Pick a demo account on the sign-in page, or create a sender account.
+Open the web app after `docker compose up`. The interface is served from `frontend/` on the same origin as the API. Pick a demo account on the sign-in page, or register a sender account.
 
 | Role | What the interface offers |
 | --- | --- |
@@ -34,9 +43,11 @@ Open [http://127.0.0.1:18087/](http://127.0.0.1:18087/) after `docker compose up
 | Courier | See the queue of unclaimed orders, claim one, mark it picked up, then delivered |
 | Administrator | Create courier accounts and open any delivery by its ID |
 
-The **Distributed demo** tab runs three live checks. It shows how Nginx spreads requests across both replicas, that a retry with the same `Idempotency-Key` returns the same delivery, and that two couriers claiming one order at once produce one success and one HTTP 409. Every write button keeps its idempotency key until the request succeeds, so pressing it again after a `503` replays the request safely.
+The **Distributed demo** tab sends live requests to check load balancing, replay with the same `Idempotency-Key`, and the result of two couriers competing for one delivery. When the web app cannot confirm a delivery write, use its **Retry** control to send the same key and payload. Pending delivery writes stay in the current tab through reloads. If an uncertain claim already removed the order from the queue, use its pending retry control to recover the assignment.
 
 The API does not list a courier's claimed orders, so each browser remembers them under **My jobs**.
+
+For a live three-session walkthrough, use separate profiles for the sender and the two couriers. Create an order as the sender and open the courier queue in both other profiles. If both try to claim the same order, only one succeeds. The assigned courier can then record pickup and completion. Refresh the sender's delivery history to see the four events.
 
 ## Try a delivery
 
@@ -54,6 +65,12 @@ The API returns `401` for missing or invalid credentials, `403` for insufficient
 
 Set `CITYPARCEL_PORT` to change the host port. This configuration uses demo credentials for local reproduction. For an external deployment, provision credentials privately, supply high-entropy URL-safe `DB_PASSWORD`, `APP_DB_PASSWORD` and `REPL_PASSWORD`, configure TLS, and initialize with `DEMO_DATA=0` and fresh volumes. Provision the first administrator separately when demo seeding is disabled.
 
+To connect pgAdmin from the host, opt in to the loopback PostgreSQL port. This configuration uses `127.0.0.1:5433` by default. Set `CITYPARCEL_DB_PORT` if that port is already in use.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.pgadmin.yml up
+```
+
 ## Verify
 
 ```sh
@@ -65,11 +82,23 @@ python scripts/benchmark.py --count 120 --rate 20 --workers 8
 
 `api_recovery.py` creates its own temporary Compose project. The other scripts use the running demo stack and the selected `COMPOSE_PROJECT_NAME` and `CITYPARCEL_PORT`. The resilience drill temporarily stops `api1` and the standby, restores each in a `finally` block, and checks the outcome. The load test writes sample orders. Coverage measures the application code reached in the test process. Separate network tests exercise the running replicas.
 
+Run the browser suite against a running demo stack with fresh volumes. Install Node.js 22 for these checks. On Linux, install Chromium system dependencies with `npx playwright install --with-deps chromium` instead of the browser-only install below.
+
+```sh
+cd tests/browser
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The browser suite uses three independent sessions to register a sender, race two couriers, and track a delivery. It drops responses after confirmed writes to check that a reload and retry preserve the request and create only one order or assignment. It also checks that an old history response cannot display delivery data after switching accounts. The same suite runs in GitHub Actions.
+
 ## Project evidence
 
 - [Requirements and capacity estimates](docs/requirements.md)
 - [Architecture, ERD, sequence diagram and CAP/PACELC](docs/architecture.md)
 - [OpenAPI contract](docs/openapi.json)
+- [Browser workflows](docs/ui-flow.md) and [interface prototype](frontend/prototype/index.html)
 - [Verification and performance results](docs/evidence)
 - [Timed defense walkthrough](docs/demo.md) and [eight slides](docs/CityParcel.pdf)
 - [Branch and review workflow](docs/review.md)
