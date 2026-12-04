@@ -65,7 +65,7 @@ The API returns `401` for missing or invalid credentials, `403` for insufficient
 
 Set `CITYPARCEL_PORT` to change the host port. This configuration uses demo credentials for local reproduction. For an external deployment, provision credentials privately, supply high-entropy URL-safe `DB_PASSWORD`, `APP_DB_PASSWORD` and `REPL_PASSWORD`, configure TLS, and initialize with `DEMO_DATA=0` and fresh volumes. Provision the first administrator separately when demo seeding is disabled.
 
-To connect pgAdmin from the host, opt in to the loopback PostgreSQL port. This configuration uses `127.0.0.1:5433` by default. Set `CITYPARCEL_DB_PORT` if that port is already in use.
+To connect pgAdmin from the host, opt in to the loopback PostgreSQL ports. This configuration uses `127.0.0.1:5433` for the primary and `127.0.0.1:5434` for the read-only standby by default. Set `CITYPARCEL_DB_PORT` or `CITYPARCEL_STANDBY_DB_PORT` if a port is already in use.
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.pgadmin.yml up
