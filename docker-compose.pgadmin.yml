@@ -2,3 +2,6 @@ services:
   primary:
     ports:
       - "127.0.0.1:${CITYPARCEL_DB_PORT:-5433}:5432"
+  standby:
+    ports:
+      - "127.0.0.1:${CITYPARCEL_STANDBY_DB_PORT:-5434}:5432"
